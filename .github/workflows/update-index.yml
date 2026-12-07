@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    # Public repo: org runner groups don't allow public repos (k9s jobs queue forever), and
+    # Public repo: org runner groups don't allow public repos (self-hosted jobs queue forever), and
     # GitHub-hosted minutes are free for public repos — so this stays on a hosted runner.
     runs-on: ubuntu-latest
     steps:
