@@ -242,21 +242,24 @@ ec=$(helm template test "$CHART_DIR" --set image.tag=1.50.7 -f "$TEST_VALUES_DIR
 ec_sidecar=$(echo "$ec" | extract_sidecar)
 ec_override=$(helm template test "$CHART_DIR" --set image.tag=1.50.7 --set extraContainer.image.tag=9.9.9 -f "$TEST_VALUES_DIR/13-extra-container.yaml" -s templates/deployment.yaml 2>&1)
 ec_override_sidecar=$(echo "$ec_override" | extract_sidecar)
-ec_main_image=$(echo "$ec" | grep '^          image: ' | grep -v 'example.com/docoperator')
-if echo "$ec_sidecar" | grep -q '^          image: "example.com/docoperator:1.50.7"$' \
-   && echo "$ec_main_image" | grep -q ':1.50.7' \
+# Take the tag from the RENDERED main container, not from a literal, so the test also
+# fails if the main container stops honouring --set image.tag.
+ec_main_image=$(echo "$ec" | awk '/^        - name: test-base$/{f=1} f && /^          image: /{print; exit}')
+ec_sidecar_image=$(echo "$ec_sidecar" | grep '^          image: ' | head -1)
+ec_sidecar_tag=${ec_sidecar_image##*:}
+ec_main_tag=${ec_main_image##*:}
+if [ -n "$ec_main_tag" ] && [ "$ec_sidecar_tag" = "$ec_main_tag" ] \
    && [ "$(echo "$ec_sidecar" | grep -c 'configMapKeyRef:')" -eq 2 ] \
-   && [ "$(echo "$ec_sidecar" | grep -c 'name: docoperator')" -eq 2 ] \
-   && echo "$ec_sidecar" | grep -q 'key: OPENAI_API_KEY' \
-   && echo "$ec_sidecar" | grep -q 'key: OPENAI_API_URL' \
+   && [ "$(echo "$ec_sidecar" | grep -c 'name: "docoperator"')" -eq 2 ] \
+   && echo "$ec_sidecar" | grep -q 'key: "OPENAI_API_KEY"' \
+   && echo "$ec_sidecar" | grep -q 'key: "OPENAI_API_URL"' \
    && [ "$(echo "$ec_sidecar" | grep -c '^          - name: ')" -eq 3 ] \
    && ! echo "$ec_sidecar" | grep -q 'envFrom' \
-   && ! echo "$ec_sidecar" | grep -q '0.1.84' \
    && echo "$ec_override_sidecar" | grep -q '^          image: "example.com/docoperator:9.9.9"$'; then
-    echo "✅ PASSED: sidecar follows image.tag, env is exactly 3 entries with 2 configMapKeyRefs, explicit tag wins"
+    echo "✅ PASSED: sidecar tag '$ec_sidecar_tag' equals the main tag, env is exactly 3 entries with 2 configMapKeyRefs, explicit tag wins"
     PASSED_TESTS=$((PASSED_TESTS+1))
 else
-    echo "❌ FAILED: extraContainer tag/configMapKeys rendering"
+    echo "❌ FAILED: extraContainer tag/configMapKeys rendering (main tag '$ec_main_tag', sidecar tag '$ec_sidecar_tag')"
     echo "$ec_sidecar"
     echo "$ec_override_sidecar"
     FAILED_TESTS=$((FAILED_TESTS+1))

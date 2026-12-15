@@ -171,7 +171,8 @@ extraContainer: {}
 #               which is a chart version and therefore never a real image tag.
 #   configMapKeys
 #               Named key of an existing ConfigMap as ONE env var, the ConfigMap twin of
-#               `secrets` below: `- ENV_NAME: {key: <configmap key>, from: <configmap name>}`.
+#               the extraContainer.secrets hook (see `secrets` above):
+#               `- ENV_NAME: {key: <configmap key>, from: <configmap name>}`.
 #               Use it instead of envFrom whenever the ConfigMap holds more than the keys
 #               this container needs -- envFrom injects every key of the map.
 #   envFrom     Injects ALL keys of the ConfigMap named after the container

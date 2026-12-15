@@ -171,8 +171,8 @@ spec:
           - name: {{ $env_name }}
             valueFrom:
               configMapKeyRef:
-                key: {{ $cm_ref.key }}
-                name: {{ $cm_ref.from }}
+                key: {{ $cm_ref.key | quote }}
+                name: {{ $cm_ref.from | quote }}
                 {{- if $cm_ref.optional }}
                 optional: {{ $cm_ref.optional }}
                 {{- end }}

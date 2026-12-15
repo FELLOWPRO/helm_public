@@ -477,11 +477,19 @@ container's tag rendered the *chart* version as the second container's image tag
 #### `extraContainer.configMapKeys` (0.1.84+)
 
 Reads **named keys** of an existing ConfigMap into the second container, the ConfigMap twin
-of `secrets`:
+of the `extraContainer.secrets` hook. Added to the example above (the `image`, `service` and
+`deployment` blocks stay as they are there):
 
 ```yaml
 extraContainer:
   name: agent-sidecar
+  image:
+    repository: registry.example.com/docoperator
+    pullPolicy: Always
+  service:
+    enabled: false
+  deployment:
+    volumes: []
   configMapKeys:
     - OPENAI_API_KEY:
         key: OPENAI_API_KEY
