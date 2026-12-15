@@ -231,6 +231,37 @@ else
     FAILED_TESTS=$((FAILED_TESTS+1))
 fi
 
+# Test 13: extraContainer follows the release image tag and reads named ConfigMap keys (0.1.84)
+echo ""
+echo "Test: extraContainer image tag + configMapKeys (0.1.84)"
+echo "----------------------------------------"
+extract_sidecar() {
+    awk '/^        - name: agent-sidecar$/{f=1} f && /^        - name: / && !/agent-sidecar/{f=0} f'
+}
+ec=$(helm template test "$CHART_DIR" --set image.tag=1.50.7 -f "$TEST_VALUES_DIR/13-extra-container.yaml" -s templates/deployment.yaml 2>&1)
+ec_sidecar=$(echo "$ec" | extract_sidecar)
+ec_override=$(helm template test "$CHART_DIR" --set image.tag=1.50.7 --set extraContainer.image.tag=9.9.9 -f "$TEST_VALUES_DIR/13-extra-container.yaml" -s templates/deployment.yaml 2>&1)
+ec_override_sidecar=$(echo "$ec_override" | extract_sidecar)
+ec_main_image=$(echo "$ec" | grep '^          image: ' | grep -v 'example.com/docoperator')
+if echo "$ec_sidecar" | grep -q '^          image: "example.com/docoperator:1.50.7"$' \
+   && echo "$ec_main_image" | grep -q ':1.50.7' \
+   && [ "$(echo "$ec_sidecar" | grep -c 'configMapKeyRef:')" -eq 2 ] \
+   && [ "$(echo "$ec_sidecar" | grep -c 'name: docoperator')" -eq 2 ] \
+   && echo "$ec_sidecar" | grep -q 'key: OPENAI_API_KEY' \
+   && echo "$ec_sidecar" | grep -q 'key: OPENAI_API_URL' \
+   && [ "$(echo "$ec_sidecar" | grep -c '^          - name: ')" -eq 3 ] \
+   && ! echo "$ec_sidecar" | grep -q 'envFrom' \
+   && ! echo "$ec_sidecar" | grep -q '0.1.84' \
+   && echo "$ec_override_sidecar" | grep -q '^          image: "example.com/docoperator:9.9.9"$'; then
+    echo "✅ PASSED: sidecar follows image.tag, env is exactly 3 entries with 2 configMapKeyRefs, explicit tag wins"
+    PASSED_TESTS=$((PASSED_TESTS+1))
+else
+    echo "❌ FAILED: extraContainer tag/configMapKeys rendering"
+    echo "$ec_sidecar"
+    echo "$ec_override_sidecar"
+    FAILED_TESTS=$((FAILED_TESTS+1))
+fi
+
 # Summary
 echo ""
 echo "================================"

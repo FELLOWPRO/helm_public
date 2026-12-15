@@ -163,6 +163,20 @@ secretsDefaultEngine: "ExternalSecrets"
 #       key: username
 
 extraContainer: {}
+# Second container of the pod. CORE-7747 additions:
+#   image.tag   Optional. Unset -> the container runs the SAME tag as the main
+#               container (.Values.image.tag), i.e. the tag the deploy passes with
+#               `--set image.tag=<release>`. Set it only for a container that ships on
+#               its own release cadence; before 0.1.84 the fallback was .Chart.AppVersion,
+#               which is a chart version and therefore never a real image tag.
+#   configMapKeys
+#               Named key of an existing ConfigMap as ONE env var, the ConfigMap twin of
+#               `secrets` below: `- ENV_NAME: {key: <configmap key>, from: <configmap name>}`.
+#               Use it instead of envFrom whenever the ConfigMap holds more than the keys
+#               this container needs -- envFrom injects every key of the map.
+#   envFrom     Injects ALL keys of the ConfigMap named after the container
+#               (extraContainer.name), i.e. only usable when the container is named after
+#               an existing ConfigMap.
 
 resources:
   {}

@@ -1,0 +1,27 @@
+# CORE-7747: second container on the release tag, reading two named ConfigMap keys.
+# No extraContainer.image.tag here: it must follow --set image.tag=<release>.
+extraContainer:
+  name: agent-sidecar
+  image:
+    repository: example.com/docoperator
+    pullPolicy: Always
+  command: ["/app/start_agent_sidecar.sh"]
+  service:
+    enabled: false
+  extraEnv:
+    AGENT_SIDECAR_TIMEOUT_SECONDS: "1740"
+  configMapKeys:
+    - OPENAI_API_KEY:
+        key: OPENAI_API_KEY
+        from: docoperator
+    - OPENAI_API_URL:
+        key: OPENAI_API_URL
+        from: docoperator
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  # The chart reads .Values.extraContainer.deployment.volumes without a default-guard,
+  # so `deployment` has to exist (empty is fine).
+  deployment:
+    volumes: []

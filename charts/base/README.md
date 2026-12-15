@@ -466,6 +466,36 @@ base:
           }
 ```
 
+#### `extraContainer.image.tag` (0.1.84+)
+
+Unset, the second container runs the same image tag as the main container
+(`.Values.image.tag`, i.e. whatever `--set image.tag=<release>` the deploy passes).
+Before 0.1.84 it fell back to `.Chart.AppVersion`, so a release that only pins the main
+container's tag rendered the *chart* version as the second container's image tag. Set
+`extraContainer.image.tag` only for a container that is released separately.
+
+#### `extraContainer.configMapKeys` (0.1.84+)
+
+Reads **named keys** of an existing ConfigMap into the second container, the ConfigMap twin
+of `secrets`:
+
+```yaml
+extraContainer:
+  name: agent-sidecar
+  configMapKeys:
+    - OPENAI_API_KEY:
+        key: OPENAI_API_KEY
+        from: docoperator
+    - OPENAI_API_URL:
+        key: OPENAI_API_URL
+        from: docoperator
+```
+
+Use this instead of `extraContainer.envFrom` whenever the ConfigMap holds more than the
+keys the second container needs: `envFrom` injects **every** key of the map, and it resolves
+the ConfigMap name from `extraContainer.name`, so it only works for a container named after
+an existing ConfigMap.
+
 ### If you want add pod extra label
 ```
   base:
