@@ -136,7 +136,7 @@ spec:
       containers:
         {{- if .Values.extraContainer }}
         - name: {{ .Values.extraContainer.name }}
-          image: "{{ .Values.extraContainer.image.repository }}:{{ .Values.extraContainer.image.tag | default .Chart.AppVersion }}"
+          image: "{{ .Values.extraContainer.image.repository }}:{{ .Values.extraContainer.image.tag | default .Values.image.tag }}"
           imagePullPolicy: {{ .Values.extraContainer.image.pullPolicy }}
           {{- if $.Values.extraContainer.command }}
           command:
@@ -148,7 +148,7 @@ spec:
               containerPort: {{ .Values.extraContainer.containerPort | default 80 }}
               protocol: TCP
           {{- end }}
-          {{- if or .Values.extraContainer.extraEnv .Values.extraContainer.secrets}}
+          {{- if or .Values.extraContainer.extraEnv .Values.extraContainer.secrets .Values.extraContainer.configMapKeys}}
           env:
           {{- range $key, $value := .Values.extraContainer.extraEnv }}
           - name: {{ $key | quote}}
@@ -162,6 +162,20 @@ spec:
               secretKeyRef:
                 key: {{ $map_value.key }}
                 name: {{ $map_value.from }}
+          {{- end }}
+          {{- end }}
+          {{- end }}
+          {{- range $cm_entry := .Values.extraContainer.configMapKeys }}
+          {{- if ne (kindOf $cm_entry) "string" }}
+          {{- range $env_name, $cm_ref := $cm_entry }}
+          - name: {{ $env_name }}
+            valueFrom:
+              configMapKeyRef:
+                key: {{ $cm_ref.key | quote }}
+                name: {{ $cm_ref.from | quote }}
+                {{- if $cm_ref.optional }}
+                optional: {{ $cm_ref.optional }}
+                {{- end }}
           {{- end }}
           {{- end }}
           {{- end }}
