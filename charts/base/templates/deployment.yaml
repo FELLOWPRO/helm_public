@@ -20,6 +20,12 @@ spec:
   {{- if .Values.revisionHistoryLimit}}
   revisionHistoryLimit: {{ .Values.revisionHistoryLimit }}
   {{- end }}
+  {{- /* Rollout deadline. Services whose start-up legitimately takes minutes set this
+         to 1200 in their values; without it Kubernetes silently applies the 600 s
+         default, so the value they wrote down never took effect. */}}
+  {{- if .Values.progressDeadlineSeconds }}
+  progressDeadlineSeconds: {{ .Values.progressDeadlineSeconds | int }}
+  {{- end }}
   {{- /* No spec.replicas when an autoscaler owns the replica count: the chart HPA
          (autoscaling.enabled) or an external one such as a KEDA ScaledObject that is
          managed outside this chart (autoscaling.external). Otherwise every helm
@@ -214,6 +220,10 @@ spec:
           {{- end }}
         {{- end }} 
         - name: {{ include "base.fullname" . }}
+          {{- /* Failed containers otherwise report "File" and their logs are lost. */}}
+          {{- if .Values.terminationMessagePolicy }}
+          terminationMessagePolicy: {{ .Values.terminationMessagePolicy }}
+          {{- end }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           image: "{{ .Values.image.repository }}:{{ required "image.tag is required: set it explicitly, e.g. --set image.tag=<tag> (the chart has no default tag)" .Values.image.tag }}"

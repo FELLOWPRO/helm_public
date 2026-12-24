@@ -1,0 +1,10 @@
+# Test 13: rollout deadline and failed-container log policy (0.1.84)
+# Both keys were set by dozens of service values files while the chart rendered
+# neither, so the 1200 s deadline silently stayed at the 600 s default and a
+# crashed container kept terminationMessagePolicy: File.
+image:
+  repository: nginx
+  tag: latest
+
+progressDeadlineSeconds: 1200
+terminationMessagePolicy: FallbackToLogsOnError

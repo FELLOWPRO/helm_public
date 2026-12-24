@@ -231,6 +231,21 @@ else
     FAILED_TESTS=$((FAILED_TESTS+1))
 fi
 
+# Test 13: rollout deadline and failed-container log policy (0.1.84)
+deploy_default=$(helm template test "$CHART_DIR" --set image.tag=test -s templates/deployment.yaml 2>&1)
+deploy_policy=$(helm template test "$CHART_DIR" -f "$TEST_VALUES_DIR/13-progress-deadline.yaml" -s templates/deployment.yaml 2>&1)
+if ! echo "$deploy_default" | grep -q "progressDeadlineSeconds" \
+   && ! echo "$deploy_default" | grep -q "terminationMessagePolicy" \
+   && echo "$deploy_policy" | grep -q "progressDeadlineSeconds: 1200" \
+   && echo "$deploy_policy" | grep -q "terminationMessagePolicy: FallbackToLogsOnError"; then
+    echo "✅ PASSED: progressDeadlineSeconds and terminationMessagePolicy render only when set"
+    PASSED_TESTS=$((PASSED_TESTS+1))
+else
+    echo "❌ FAILED: progressDeadlineSeconds / terminationMessagePolicy rendering"
+    echo "$deploy_default"; echo "$deploy_policy"
+    FAILED_TESTS=$((FAILED_TESTS+1))
+fi
+
 # Summary
 echo ""
 echo "================================"
