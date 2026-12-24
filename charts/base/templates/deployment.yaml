@@ -20,10 +20,14 @@ spec:
   {{- if .Values.revisionHistoryLimit}}
   revisionHistoryLimit: {{ .Values.revisionHistoryLimit }}
   {{- end }}
-  {{- /* Rollout deadline. Services whose start-up legitimately takes minutes set this
-         to 1200 in their values; without it Kubernetes silently applies the 600 s
-         default, so the value they wrote down never took effect. */}}
+  {{- /* Rollout deadline. One value per component in its base.yaml; without it
+         Kubernetes silently applies the 600 s default, so the value written down never
+         took effect. A StatefulSet has no such field and the API server drops unknown
+         fields without complaint, so fail instead of pretending it applied. */}}
   {{- if .Values.progressDeadlineSeconds }}
+  {{- if eq (.Values.workloadKind | default "Deployment") "StatefulSet" }}
+  {{- fail "progressDeadlineSeconds is a Deployment-only field; it cannot be set when workloadKind is StatefulSet" }}
+  {{- end }}
   progressDeadlineSeconds: {{ .Values.progressDeadlineSeconds | int }}
   {{- end }}
   {{- /* No spec.replicas when an autoscaler owns the replica count: the chart HPA

@@ -246,6 +246,21 @@ else
     FAILED_TESTS=$((FAILED_TESTS+1))
 fi
 
+# Test 14: progressDeadlineSeconds is refused on a StatefulSet (0.1.85)
+echo ""
+echo "Test: progressDeadlineSeconds rejected for a StatefulSet"
+echo "----------------------------------------"
+if err=$(helm template test "$CHART_DIR" --set image.tag=test --set workloadKind=StatefulSet -f "$TEST_VALUES_DIR/13-progress-deadline.yaml" 2>&1); then
+    echo "❌ FAILED: expected the template to fail on a StatefulSet"
+    FAILED_TESTS=$((FAILED_TESTS+1))
+elif echo "$err" | grep -q "Deployment-only field"; then
+    echo "✅ PASSED: fails clearly instead of the API server dropping the field"
+    PASSED_TESTS=$((PASSED_TESTS+1))
+else
+    echo "❌ FAILED: wrong error: $err"
+    FAILED_TESTS=$((FAILED_TESTS+1))
+fi
+
 # Summary
 echo ""
 echo "================================"
